@@ -1,9 +1,12 @@
+import { useState } from "react"
 import { NavLink, Outlet, useNavigate } from "react-router"
 import {
   LayoutDashboardIcon,
   SparklesIcon,
   FlagIcon,
   ChevronLeftIcon,
+  MenuIcon,
+  XIcon,
 } from "lucide-react"
 
 const NAV_ITEMS = [
@@ -14,11 +17,25 @@ const NAV_ITEMS = [
 
 export default function AdminLayout() {
   const navigate = useNavigate()
+  const [sidebarOpen, setSidebarOpen] = useState(false)
 
   return (
     <div className="flex min-h-svh bg-background">
+      {/* Mobile overlay */}
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 z-30 bg-black/50 md:hidden"
+          onClick={() => setSidebarOpen(false)}
+          onKeyDown={(e) => e.key === "Escape" && setSidebarOpen(false)}
+        />
+      )}
+
       {/* Sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-20 flex w-56 flex-col border-r border-border bg-background">
+      <aside
+        className={`fixed inset-y-0 left-0 z-40 flex w-56 flex-col border-r border-border bg-background transition-transform md:translate-x-0 ${
+          sidebarOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
+      >
         {/* Logo */}
         <div className="flex h-16 items-center gap-3 border-b border-border px-5">
           <button
@@ -44,6 +61,7 @@ export default function AdminLayout() {
                 <NavLink
                   to={item.to}
                   end={item.end}
+                  onClick={() => setSidebarOpen(false)}
                   className={({ isActive }) =>
                     `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors ${
                       isActive
@@ -77,10 +95,25 @@ export default function AdminLayout() {
       </aside>
 
       {/* Main content */}
-      <main className="ml-56 flex-1">
+      <main className="flex-1 md:ml-56">
+        {/* Mobile header */}
+        <div className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-border bg-background/90 px-4 backdrop-blur-xl md:hidden">
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(true)}
+            className="p-1.5 text-muted-foreground"
+          >
+            <MenuIcon className="size-5" />
+          </button>
+          <span className="font-heading text-base font-bold tracking-tight text-foreground">
+            DRAFT
+          </span>
+          <span className="rounded bg-red-500/10 px-1.5 py-0.5 text-[10px] font-medium text-red-400">
+            Admin
+          </span>
+        </div>
         <Outlet />
       </main>
     </div>
   )
 }
-

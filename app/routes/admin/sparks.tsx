@@ -42,8 +42,8 @@ export default function AdminSparks() {
   }
 
   return (
-    <div className="p-8">
-      <div className="mb-8 flex items-center justify-between">
+    <div className="p-4 md:p-8">
+      <div className="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="font-heading text-2xl font-bold text-foreground">
             Spark 관리
@@ -79,7 +79,7 @@ export default function AdminSparks() {
       )}
 
       {/* Calendar-style list */}
-      <div className="overflow-hidden rounded-2xl border border-border">
+      <div className="overflow-x-auto rounded-2xl border border-border">
         <table className="w-full">
           <thead>
             <tr className="border-b border-border bg-muted/50">
@@ -244,4 +244,3 @@ export default function AdminSparks() {
     </div>
   )
 }
-

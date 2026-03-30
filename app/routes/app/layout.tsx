@@ -1,9 +1,10 @@
-import { Outlet, NavLink, useLocation } from "react-router"
+import { Outlet, NavLink, useLocation, Link } from "react-router"
 import {
   SparklesIcon,
   CompassIcon,
   BookOpenIcon,
   UserCircleIcon,
+  PenLineIcon,
 } from "lucide-react"
 
 const TABS = [
@@ -17,15 +18,82 @@ export default function AppLayout() {
   const location = useLocation()
 
   return (
-    <div className="draft-container flex flex-col bg-background">
-      {/* Page content */}
-      <div className="flex-1 overflow-y-auto pb-20">
-        <Outlet />
+    <div className="flex min-h-svh bg-background">
+      {/* ── Desktop Sidebar (Threads/Instagram style) ── */}
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-18 flex-col border-r border-border bg-background md:flex xl:w-55">
+        {/* Logo */}
+        <div className="flex h-15 items-center justify-center xl:justify-start xl:px-5">
+          <Link to="/app/today" className="flex items-center">
+            <span className="font-heading text-lg font-bold tracking-[0.12em] text-foreground max-xl:hidden">
+              DRAFT
+            </span>
+            <span className="font-heading text-xl font-bold text-ring xl:hidden">
+              ✦
+            </span>
+          </Link>
+        </div>
+
+        {/* Nav items */}
+        <nav className="flex flex-1 flex-col gap-0.5 px-2 pt-2 xl:px-3">
+          {TABS.map(({ to, icon: Icon, label }) => {
+            const isActive =
+              location.pathname === to ||
+              (to === "/app/today" && location.pathname === "/app")
+            return (
+              <NavLink
+                key={to}
+                to={to}
+                className={`group flex items-center justify-center gap-4 rounded-xl p-3 transition-all hover:bg-muted/60 xl:justify-start ${
+                  isActive ? "bg-muted" : ""
+                }`}
+              >
+                <Icon
+                  className={`size-6.5 shrink-0 transition-all group-hover:scale-105 ${
+                    isActive
+                      ? "stroke-[2.5] text-foreground"
+                      : "text-muted-foreground"
+                  }`}
+                />
+                <span
+                  className={`text-[15px] leading-none max-xl:hidden ${
+                    isActive
+                      ? "font-bold text-foreground"
+                      : "text-foreground/80"
+                  }`}
+                >
+                  {label}
+                </span>
+              </NavLink>
+            )
+          })}
+        </nav>
+
+        {/* Write button */}
+        <div className="px-2 pb-5 xl:px-3">
+          <Link
+            to="/editor"
+            className="group flex items-center justify-center gap-4 rounded-xl border border-border p-3 transition-all hover:bg-muted/60 xl:justify-start"
+          >
+            <PenLineIcon className="size-6.5 shrink-0 text-muted-foreground transition-all group-hover:scale-105" />
+            <span className="text-[15px] text-foreground/80 max-xl:hidden">
+              Write
+            </span>
+          </Link>
+        </div>
+      </aside>
+
+      {/* ── Main Content ── */}
+      <div className="flex-1 md:ml-18 xl:ml-55">
+        <div className="mx-auto min-h-svh w-full max-w-160 md:border-x md:border-border">
+          <div className="pb-20 md:pb-0">
+            <Outlet />
+          </div>
+        </div>
       </div>
 
-      {/* Tab bar */}
-      <nav className="fixed bottom-0 left-1/2 z-40 w-full max-w-[480px] -translate-x-1/2 border-t border-border bg-background/90 backdrop-blur-xl">
-        <div className="flex h-16 items-center justify-around px-2">
+      {/* ── Mobile Bottom Tab Bar ── */}
+      <nav className="fixed right-0 bottom-0 left-0 z-40 border-t border-border bg-background/90 backdrop-blur-xl md:hidden">
+        <div className="mx-auto flex h-16 max-w-160 items-center justify-around px-2">
           {TABS.map(({ to, icon: Icon, label }) => {
             const isActive =
               location.pathname === to ||

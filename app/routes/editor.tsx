@@ -196,7 +196,7 @@ export default function Editor() {
             className="absolute inset-0 bg-black/50 backdrop-blur-sm"
             onClick={() => setShowExitSheet(false)}
           />
-          <div className="animate-slide-up relative w-full max-w-[480px] rounded-t-3xl border-t border-border bg-card p-6 pb-10">
+          <div className="animate-slide-up relative w-full max-w-120 rounded-t-3xl border-t border-border bg-card p-6 pb-10 md:mt-auto md:mb-auto md:rounded-3xl md:border">
             <h3 className="text-center text-base font-semibold text-foreground">
               초안을 어떻게 할까요?
             </h3>
@@ -236,7 +236,7 @@ export default function Editor() {
             className="absolute inset-0 bg-black/30"
             onClick={handleNudgeDismiss}
           />
-          <div className="animate-slide-up relative w-full max-w-[480px] rounded-t-3xl border-t border-border bg-card">
+          <div className="animate-slide-up relative w-full max-w-120 rounded-t-3xl border-t border-border bg-card md:mt-auto md:mb-auto md:rounded-3xl md:border">
             {/* Drag handle */}
             <div className="flex justify-center pt-3">
               <div className="h-1 w-8 rounded-full bg-secondary" />

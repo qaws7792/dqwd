@@ -337,9 +337,9 @@
   }
 }
 
-/* App shell — mobile-first centered container */
+/* App shell — responsive centered container */
 .draft-container {
-  @apply relative mx-auto min-h-svh w-full max-w-[480px];
+  @apply relative mx-auto min-h-svh w-full max-w-160;
 }
 
 /* Grain texture overlay */

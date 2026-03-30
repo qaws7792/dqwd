@@ -39,8 +39,8 @@ export default function AdminDashboard() {
   const recentPosts = MOCK_POSTS.slice(0, 5)
 
   return (
-    <div className="p-8">
-      <div className="mb-8">
+    <div className="p-4 md:p-8">
+      <div className="mb-6 md:mb-8">
         <h1 className="font-heading text-2xl font-bold text-foreground">
           대시보드
         </h1>
@@ -50,7 +50,7 @@ export default function AdminDashboard() {
       </div>
 
       {/* Stats grid */}
-      <div className="grid grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
         {STATS.map((stat) => (
           <div
             key={stat.label}
@@ -78,7 +78,7 @@ export default function AdminDashboard() {
       </div>
 
       {/* Today's Spark */}
-      <div className="mt-8 grid grid-cols-2 gap-6">
+      <div className="mt-6 grid grid-cols-1 gap-6 md:mt-8 lg:grid-cols-2">
         <div>
           <h2 className="mb-4 text-sm font-medium text-muted-foreground/60">
             오늘의 Spark
@@ -193,4 +193,3 @@ export default function AdminDashboard() {
     </div>
   )
 }
-
