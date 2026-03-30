@@ -6,6 +6,11 @@
       "sourceType": "github",
       "computedHash": "8ae8a6ce717d9fb70af8a56c5f6ee93b247c8042ada8b67c08e428652ea2eb2e"
     },
+    "coss": {
+      "source": "cosscom/coss",
+      "sourceType": "github",
+      "computedHash": "3ea14da6019adb96b91375696289d46702be339ae12f2f4762084d4f92101a10"
+    },
     "frontend-design": {
       "source": "anthropics/skills",
       "sourceType": "github",
