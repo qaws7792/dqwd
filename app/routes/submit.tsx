@@ -1,29 +1,64 @@
 import { useState } from "react"
 import { useNavigate } from "react-router"
-import { XIcon } from "lucide-react"
+import { XIcon, ClockIcon, Trash2Icon } from "lucide-react"
 import { Button } from "~/components/ui/button"
 import { useAppState, setState } from "~/lib/store"
 import { SPARKS, truncateText } from "~/lib/mock-data"
 
 export default function Submit() {
   const navigate = useNavigate()
-  const { currentDraft, currentSparkId, user } = useAppState()
+  const { currentDraft, currentSparkId, user, submittedPostIds, submittedAt } =
+    useAppState()
   const [publishMode, setPublishMode] = useState<"anonymous" | "nickname">(
     "nickname"
   )
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
 
   const spark = SPARKS.find((s) => s.id === currentSparkId) ?? SPARKS[0]
   const nickname = user?.nickname ?? "파란 아보카도"
 
+  // SUBMIT-005: 제출 후 2시간 수정 가능 여부 체크
+  const lastSubmittedId = submittedPostIds[submittedPostIds.length - 1]
+  const lastSubmittedTime = lastSubmittedId
+    ? submittedAt[lastSubmittedId]
+    : null
+  const canEditRecent = lastSubmittedTime
+    ? Date.now() - new Date(lastSubmittedTime).getTime() < 2 * 60 * 60 * 1000
+    : false
+
   function handleSubmit() {
     setIsSubmitting(true)
-    setState({ publishMode, todayWritten: true, currentDraft: "" })
+    const newPostId = `post-submitted-${Date.now()}`
+    setState({
+      publishMode,
+      todayWritten: true,
+      currentDraft: "",
+      submittedPostIds: [...submittedPostIds, newPostId],
+      submittedAt: { ...submittedAt, [newPostId]: new Date().toISOString() },
+    })
 
     // 0.5s loading animation
     setTimeout(() => {
       navigate("/feed", { replace: true })
     }, 500)
+  }
+
+  // SUBMIT-006: 삭제 시 Echo 비공개 처리
+  function handleDeleteSubmitted() {
+    if (lastSubmittedId) {
+      const newHidden = [
+        ...((useAppState as any)().hiddenPostIds ?? []),
+        lastSubmittedId,
+      ]
+      setState({
+        hiddenPostIds: newHidden,
+        submittedPostIds: submittedPostIds.filter(
+          (id) => id !== lastSubmittedId
+        ),
+      })
+    }
+    setShowDeleteConfirm(false)
   }
 
   if (isSubmitting) {
@@ -77,6 +112,23 @@ export default function Submit() {
             완벽할 필요 없어요.
           </p>
         </div>
+
+        {/* SUBMIT-005: 최근 제출 글 수정 가능 안내 */}
+        {canEditRecent && (
+          <div className="mt-4 flex w-full items-center gap-2 rounded-xl border border-ring/20 bg-ring/5 px-4 py-3">
+            <ClockIcon className="size-4 text-ring" />
+            <p className="text-xs text-ring/80">
+              최근 제출한 글을 2시간 이내에 수정할 수 있어요
+            </p>
+            <button
+              type="button"
+              onClick={() => navigate("/editor")}
+              className="ml-auto text-xs font-medium text-ring"
+            >
+              수정
+            </button>
+          </div>
+        )}
 
         {/* Preview card */}
         <div className="mt-8 w-full rounded-2xl border border-border bg-muted/50 p-5">
@@ -177,7 +229,52 @@ export default function Submit() {
         >
           계속 수정할게요
         </button>
+
+        {/* SUBMIT-006: 제출 글 삭제 */}
+        {canEditRecent && (
+          <button
+            type="button"
+            onClick={() => setShowDeleteConfirm(true)}
+            className="mt-2 flex items-center justify-center gap-1.5 text-sm text-red-400/60 transition-colors hover:text-red-400"
+          >
+            <Trash2Icon className="size-3.5" />
+            최근 제출한 글 삭제
+          </button>
+        )}
       </div>
+
+      {/* SUBMIT-006: 삭제 확인 모달 */}
+      {showDeleteConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center">
+          <div
+            className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+            onClick={() => setShowDeleteConfirm(false)}
+          />
+          <div className="relative w-full max-w-sm rounded-2xl border border-border bg-card p-6 shadow-2xl">
+            <h3 className="text-base font-semibold text-foreground">
+              정말 삭제할까요?
+            </h3>
+            <p className="mt-2 text-sm text-muted-foreground/60">
+              삭제하면 이 글에 달린 Echo도 비공개 처리돼요
+            </p>
+            <div className="mt-6 flex gap-3">
+              <Button
+                variant="outline"
+                className="flex-1 rounded-xl"
+                onClick={() => setShowDeleteConfirm(false)}
+              >
+                취소
+              </Button>
+              <Button
+                className="flex-1 rounded-xl bg-red-500 text-white hover:bg-red-600"
+                onClick={handleDeleteSubmitted}
+              >
+                삭제
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

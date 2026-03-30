@@ -1,24 +1,43 @@
 import { useState } from "react"
 import { useNavigate, useParams, Link } from "react-router"
-import { ChevronLeftIcon, MoreHorizontalIcon, ShareIcon } from "lucide-react"
+import {
+  ChevronLeftIcon,
+  MoreHorizontalIcon,
+  ShareIcon,
+  SparklesIcon,
+  EyeOffIcon,
+} from "lucide-react"
 import {
   MOCK_POSTS,
   MOCK_ECHOES,
   SPARKS,
   getRelativeTime,
 } from "~/lib/mock-data"
+import { useAppState } from "~/lib/store"
 
 export default function PostDetail() {
   const navigate = useNavigate()
   const { id } = useParams()
+  const { user } = useAppState()
   const post = MOCK_POSTS.find((p) => p.id === id) ?? MOCK_POSTS[0]
   const echoes = MOCK_ECHOES.filter((e) => e.parentId === post.id)
   const spark = SPARKS.find((s) => s.id === post.sparkId)
 
+  // REACT-003: 자신의 글 여부 확인
+  const isOwnPost = post.isOwn || post.author === user?.nickname
+
   const [reactions, setReactions] = useState(post.reactions)
   const [activeReaction, setActiveReaction] = useState<string | null>(null)
+  const [showOwnBlock, setShowOwnBlock] = useState(false)
 
   function toggleReaction(type: "empathy" | "perspective" | "heart") {
+    // REACT-003: 자신의 글에 반응 불가
+    if (isOwnPost) {
+      setShowOwnBlock(true)
+      setTimeout(() => setShowOwnBlock(false), 2000)
+      return
+    }
+
     if (activeReaction === type) {
       setActiveReaction(null)
       setReactions((r) => ({ ...r, [type]: r[type] - 1 }))
@@ -34,6 +53,9 @@ export default function PostDetail() {
       setReactions((r) => ({ ...r, [type]: r[type] + 1 }))
     }
   }
+
+  const totalReactions =
+    reactions.empathy + reactions.perspective + reactions.heart
 
   return (
     <div className="draft-container flex min-h-svh flex-col bg-background">
@@ -75,6 +97,9 @@ export default function PostDetail() {
           <div>
             <p className="text-sm font-medium text-foreground">
               {post.anonymous ? "익명" : post.author}
+              {isOwnPost && (
+                <span className="ml-1.5 text-xs text-ring">(내 글)</span>
+              )}
             </p>
             <p className="text-xs text-muted-foreground/40">
               {getRelativeTime(post.createdAt)}
@@ -120,27 +145,63 @@ export default function PostDetail() {
                   : "border-border text-muted-foreground/50 hover:bg-muted"
               }`}
             >
-              {label}{" "}
-              <span className="font-mono text-xs">{reactions[type]}</span>
+              {label} {/* REACT-005: 반응 수는 작성자만 볼 수 있음 */}
+              {isOwnPost ? (
+                <span className="font-mono text-xs">{reactions[type]}</span>
+              ) : (
+                <EyeOffIcon className="size-3 text-muted-foreground/30" />
+              )}
             </button>
           ))}
         </div>
 
-        {/* Echo count + CTA */}
+        {/* REACT-003: 자기 글 반응 차단 토스트 */}
+        {showOwnBlock && (
+          <div className="animate-fade-in mt-2 text-center text-xs text-muted-foreground/50">
+            내 글에는 반응할 수 없어요
+          </div>
+        )}
+
+        {/* REACT-005: 전체 반응 수 (작성자만) */}
+        {isOwnPost && (
+          <div className="mt-3 rounded-xl bg-muted/50 p-3 text-center">
+            <p className="text-xs text-muted-foreground/50">
+              총{" "}
+              <span className="font-mono text-foreground">
+                {totalReactions}
+              </span>
+              개의 반응
+            </p>
+          </div>
+        )}
+
+        {/* Echo count + CTA + Reflect */}
         <div className="mt-4 flex items-center justify-between py-4">
           <p className="text-sm text-muted-foreground/50">
             Echo {post.echoCount}개
           </p>
-          <Link
-            to={`/editor/echo/${post.id}`}
-            className="rounded-xl bg-muted px-4 py-2 text-sm font-medium text-ring hover:bg-muted"
-          >
-            Echo 쓰기
-          </Link>
+          <div className="flex items-center gap-2">
+            {/* REFLECT: 피드백 받기 버튼 (내 글만) */}
+            {isOwnPost && (
+              <Link
+                to={`/reflect?postId=${post.id}`}
+                className="flex items-center gap-1.5 rounded-xl bg-ring/10 px-4 py-2 text-sm font-medium text-ring hover:bg-ring/20"
+              >
+                <SparklesIcon className="size-3.5" />
+                피드백 받기
+              </Link>
+            )}
+            <Link
+              to={`/editor/echo/${post.id}`}
+              className="rounded-xl bg-muted px-4 py-2 text-sm font-medium text-ring hover:bg-muted"
+            >
+              Echo 쓰기
+            </Link>
+          </div>
         </div>
       </div>
 
-      {/* Echo list */}
+      {/* Echo list — ECHO-010: 체인 뷰 들여쓰기/연결선 */}
       {echoes.length > 0 && (
         <div className="border-t border-border">
           <p className="px-5 pt-4 text-xs font-medium tracking-widest text-muted-foreground/40 uppercase">
@@ -149,7 +210,7 @@ export default function PostDetail() {
           {echoes.map((echo, i) => (
             <div key={echo.id} className="border-b border-border px-5 py-4">
               <div className="flex gap-3">
-                {/* Connect line */}
+                {/* ECHO-010: Connect line with depth visualization */}
                 <div className="flex w-5 flex-col items-center pt-1">
                   <div
                     className="flex size-5 items-center justify-center rounded-full text-[8px] font-bold text-white"
@@ -158,7 +219,7 @@ export default function PostDetail() {
                     {echo.anonymous ? "?" : echo.author[0]}
                   </div>
                   {i < echoes.length - 1 && (
-                    <div className="mt-1 w-px flex-1 bg-gradient-to-b from-white/10 to-transparent" />
+                    <div className="mt-1 w-px flex-1 bg-gradient-to-b from-ring/30 to-transparent" />
                   )}
                 </div>
 
@@ -169,6 +230,10 @@ export default function PostDetail() {
                     </span>
                     <span className="text-xs text-muted-foreground/30">
                       {getRelativeTime(echo.createdAt)}
+                    </span>
+                    {/* ECHO-010: depth indicator */}
+                    <span className="rounded bg-muted px-1.5 py-0.5 text-[9px] text-muted-foreground/40">
+                      depth {i + 1}
                     </span>
                   </div>
                   <p className="mt-1.5 text-sm leading-relaxed text-foreground/80">
@@ -187,6 +252,12 @@ export default function PostDetail() {
                     >
                       ⚡ {echo.reactions.perspective}
                     </button>
+                    <Link
+                      to={`/editor/echo/${echo.id}`}
+                      className="text-xs text-muted-foreground/30 hover:text-ring"
+                    >
+                      Echo →
+                    </Link>
                   </div>
                 </div>
               </div>

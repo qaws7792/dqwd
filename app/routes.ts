@@ -37,6 +37,9 @@ export default [
   // Content
   route("post/:id", "routes/post.tsx"),
 
+  // AI Reflect
+  route("reflect", "routes/reflect.tsx"),
+
   // User features
   route("settings", "routes/settings.tsx"),
   route("notifications", "routes/notifications.tsx"),

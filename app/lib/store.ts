@@ -23,6 +23,15 @@ export interface AppState {
   nudgeUsedToday: number
   reflectUsedMonth: number
   focusModeEnabled: boolean
+  savedSparks: string[]
+  nicknameLastChanged: string | null
+  accountDeactivated: boolean
+  deactivateRequestDate: string | null
+  deleteRequestDate: string | null
+  submittedPostIds: string[]
+  submittedAt: Record<string, string>
+  hiddenPostIds: string[]
+  postVisibility: Record<string, "public" | "private">
   settings: {
     theme: "light" | "dark" | "system"
     defaultPublishMode: "anonymous" | "nickname"
@@ -45,8 +54,17 @@ const DEFAULT_STATE: AppState = {
   currentSparkId: "spark-today",
   publishMode: "nickname",
   nudgeUsedToday: 0,
-  reflectUsedMonth: 2,
+  reflectUsedMonth: 0,
   focusModeEnabled: false,
+  savedSparks: [],
+  nicknameLastChanged: null,
+  accountDeactivated: false,
+  deactivateRequestDate: null,
+  deleteRequestDate: null,
+  submittedPostIds: [],
+  submittedAt: {},
+  hiddenPostIds: [],
+  postVisibility: {},
   settings: {
     theme: "system",
     defaultPublishMode: "nickname",

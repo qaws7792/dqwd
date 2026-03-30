@@ -9,6 +9,7 @@ import {
   StarIcon,
 } from "lucide-react"
 import { Button } from "~/components/ui/button"
+import { useAppState, setState } from "~/lib/store"
 
 const FEATURES = [
   {
@@ -43,9 +44,17 @@ const FEATURES = [
 
 export default function Pro() {
   const navigate = useNavigate()
+  const { user } = useAppState()
   const [selectedPlan, setSelectedPlan] = useState<"monthly" | "yearly">(
     "yearly"
   )
+
+  function handleSubscribe() {
+    if (user) {
+      setState({ user: { ...user, isPro: true } })
+    }
+    navigate("/app")
+  }
 
   return (
     <div className="draft-container flex min-h-svh flex-col bg-background">
@@ -141,7 +150,7 @@ export default function Pro() {
           <Button
             size="xl"
             className="w-full rounded-2xl bg-gradient-to-r from-primary to-ring text-white shadow-lg shadow-primary/20"
-            onClick={() => navigate("/app/me")}
+            onClick={handleSubscribe}
           >
             {selectedPlan === "yearly"
               ? "연간 구독 시작하기"
@@ -155,4 +164,3 @@ export default function Pro() {
     </div>
   )
 }
-

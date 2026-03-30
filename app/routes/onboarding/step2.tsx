@@ -2,7 +2,12 @@ import { useState } from "react"
 import { Link, useNavigate } from "react-router"
 import { Button } from "~/components/ui/button"
 import { Input } from "~/components/ui/input"
-import { NICKNAME_SUGGESTIONS } from "~/lib/mock-data"
+import {
+  NICKNAME_SUGGESTIONS,
+  containsBannedWord,
+  containsPersonalInfo,
+  checkNicknameDuplicate,
+} from "~/lib/mock-data"
 import { setState } from "~/lib/store"
 
 export default function OnboardingStep2() {
@@ -11,6 +16,7 @@ export default function OnboardingStep2() {
   const [customName, setCustomName] = useState("")
   const [suggestionSet, setSuggestionSet] = useState(0)
   const [error, setError] = useState("")
+  const [isChecking, setIsChecking] = useState(false)
 
   const suggestions =
     NICKNAME_SUGGESTIONS[suggestionSet] ?? NICKNAME_SUGGESTIONS[0]
@@ -31,10 +37,39 @@ export default function OnboardingStep2() {
   function handleCustomInput(value: string) {
     setCustomName(value)
     setSelectedChip(null)
+
+    // AUTH-010: 글자 수 검사
     if (value.length > 0 && value.length < 2) {
       setError("2자 이상 입력해주세요")
-    } else if (value.length > 20) {
+      return
+    }
+    if (value.length > 20) {
       setError("20자 이하로 입력해주세요")
+      return
+    }
+
+    // AUTH-011: 욕설, 혐오, 개인정보 필터링
+    if (value.length >= 2 && containsBannedWord(value)) {
+      setError("사용할 수 없는 단어가 포함되어 있어요")
+      return
+    }
+    if (containsPersonalInfo(value)) {
+      setError("개인정보가 포함된 닉네임은 사용할 수 없어요")
+      return
+    }
+
+    // AUTH-009: 실시간 중복 검사 (mock 시뮬레이션)
+    if (value.length >= 2) {
+      setIsChecking(true)
+      // Simulate async check
+      setTimeout(() => {
+        if (checkNicknameDuplicate(value)) {
+          setError("이미 사용 중인 닉네임이에요")
+        } else {
+          setError("")
+        }
+        setIsChecking(false)
+      }, 300)
     } else {
       setError("")
     }
@@ -51,6 +86,7 @@ export default function OnboardingStep2() {
       "#8B5CF6",
     ]
     const randomColor = colors[Math.floor(Math.random() * colors.length)]
+    // AUTH-012: 닉네임 설정 1회 필수, 30일 변경 제한
     setState({
       user: {
         nickname,
@@ -59,6 +95,7 @@ export default function OnboardingStep2() {
         joinDate: "2026-03-31",
         isPro: false,
       },
+      nicknameLastChanged: new Date().toISOString(),
     })
     navigate("/onboarding/3")
   }
@@ -78,10 +115,10 @@ export default function OnboardingStep2() {
           뭐라고 불릴까?
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          나중에 바꿀 수 있어요
+          나중에 바꿀 수 있어요 (30일에 1회)
         </p>
 
-        {/* Nickname suggestions */}
+        {/* Nickname suggestions — AUTH-008 */}
         <div className="mt-8 flex flex-wrap gap-2">
           {suggestions.map((name) => (
             <button
@@ -124,10 +161,15 @@ export default function OnboardingStep2() {
               aria-invalid={!!error}
             />
             <span className="absolute top-1/2 right-3 -translate-y-1/2 text-xs text-muted-foreground">
-              {customName.length}/20
+              {isChecking ? "확인 중..." : `${customName.length}/20`}
             </span>
           </div>
           {error && <p className="mt-2 text-sm text-red-400">{error}</p>}
+          {!error && customName.length >= 2 && !isChecking && (
+            <p className="mt-2 text-sm text-emerald-400">
+              사용 가능한 닉네임이에요
+            </p>
+          )}
         </div>
       </div>
 
@@ -135,7 +177,7 @@ export default function OnboardingStep2() {
       <Button
         size="xl"
         className="w-full rounded-2xl"
-        disabled={!isValid}
+        disabled={!isValid || isChecking}
         onClick={handleSubmit}
       >
         이 닉네임으로 시작

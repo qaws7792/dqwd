@@ -1,16 +1,24 @@
 import { useState, useEffect, useRef, useCallback } from "react"
 import { useNavigate } from "react-router"
-import { XIcon, BoldIcon, ItalicIcon, ZapIcon } from "lucide-react"
+import { XIcon, BoldIcon, ItalicIcon, ZapIcon, Volume2Icon } from "lucide-react"
 import { Button } from "~/components/ui/button"
 import { TiptapEditor, useTiptapControls } from "~/components/tiptap-editor"
-import { SPARKS, NUDGE_QUESTIONS } from "~/lib/mock-data"
+import { SPARKS, NUDGE_QUESTIONS, MOCK_DRAFTS } from "~/lib/mock-data"
 import { useAppState, setState } from "~/lib/store"
 import type { useEditor } from "@tiptap/react"
 
 export default function Editor() {
   const navigate = useNavigate()
-  const { currentSparkId, currentDraft, focusModeEnabled, user } = useAppState()
+  const {
+    currentSparkId,
+    currentDraft,
+    focusModeEnabled,
+    user,
+    nudgeUsedToday,
+    settings,
+  } = useAppState()
   const spark = SPARKS.find((s) => s.id === currentSparkId) ?? SPARKS[0]
+  const isPro = user?.isPro ?? false
 
   const [content, setContent] = useState(currentDraft || "")
   const [showExitSheet, setShowExitSheet] = useState(false)
@@ -20,6 +28,10 @@ export default function Editor() {
   const [nudgeAnswers, setNudgeAnswers] = useState<string[]>([])
   const [nudgeDismissedAt, setNudgeDismissedAt] = useState<number | null>(null)
   const [focusMode, setFocusMode] = useState(false)
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
+  const [showDraftFullAlert, setShowDraftFullAlert] = useState(false)
+  const [showFocusBGM, setShowFocusBGM] = useState(false)
+  const [prevContentLen, setPrevContentLen] = useState(0)
   const editorRef = useRef<ReturnType<typeof useEditor> | null>(null)
   const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const { toggleBold, toggleItalic, isBoldActive, isItalicActive, focus } =
@@ -28,6 +40,28 @@ export default function Editor() {
   const charCount = content.length
   const canSubmit = charCount >= 50
   const showCharCount = charCount >= 50
+
+  // EDITOR-003: 앱 비활성화(beforeunload) 시 즉시 저장
+  useEffect(() => {
+    function saveOnExit() {
+      if (content) {
+        localStorage.setItem(
+          "draft-app-state",
+          JSON.stringify({
+            ...JSON.parse(localStorage.getItem("draft-app-state") || "{}"),
+            currentDraft: content,
+          })
+        )
+      }
+    }
+    window.addEventListener("beforeunload", saveOnExit)
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") saveOnExit()
+    })
+    return () => {
+      window.removeEventListener("beforeunload", saveOnExit)
+    }
+  }, [content])
 
   // Auto-save every 10 seconds
   useEffect(() => {
@@ -39,18 +73,41 @@ export default function Editor() {
     return () => clearInterval(interval)
   }, [content])
 
+  // EDITOR-012: 전체 선택 삭제 시 확인 토스트
+  useEffect(() => {
+    if (prevContentLen >= 50 && content.length === 0 && !showDeleteConfirm) {
+      setShowDeleteConfirm(true)
+      setTimeout(() => setShowDeleteConfirm(false), 4000)
+    }
+    setPrevContentLen(content.length)
+  }, [content.length])
+
   // Idle detection for Nudge activation
+  const nudgeDelay = (settings.nudgeDelay ?? 30) * 1000
   const resetIdleTimer = useCallback(() => {
     if (idleTimerRef.current) clearTimeout(idleTimerRef.current)
-    if (content.length >= 200) return // Don't trigger if already 200+ chars
+    if (content.length >= 200) return // NUDGE-006
     if (nudgeDismissedAt && Date.now() - nudgeDismissedAt < 600000) return // 10 min cooldown
+
+    // NUDGE-007: Free 유저 일 3회 제한
+    if (!isPro && nudgeUsedToday >= 3) return
 
     idleTimerRef.current = setTimeout(() => {
       if (!showNudge && content.length < 200) {
         setShowNudge(true)
+        if (!isPro) {
+          setState({ nudgeUsedToday: nudgeUsedToday + 1 })
+        }
       }
-    }, 30000) // 30 seconds
-  }, [content.length, nudgeDismissedAt, showNudge])
+    }, nudgeDelay)
+  }, [
+    content.length,
+    nudgeDismissedAt,
+    showNudge,
+    nudgeDelay,
+    isPro,
+    nudgeUsedToday,
+  ])
 
   useEffect(() => {
     resetIdleTimer()
@@ -79,6 +136,12 @@ export default function Editor() {
   }
 
   function handleSaveDraft() {
+    // EDITOR-014: 초안 10개 도달 시 선택
+    if (MOCK_DRAFTS.length >= 10) {
+      setShowDraftFullAlert(true)
+      setShowExitSheet(false)
+      return
+    }
     setState({ currentDraft: content })
     navigate("/app/today")
   }
@@ -95,7 +158,6 @@ export default function Editor() {
     setNudgeInput("")
 
     if (nudgeStep >= 4) {
-      // Last question - show closing message
       setTimeout(() => {
         setShowNudge(false)
         setNudgeStep(0)
@@ -114,9 +176,20 @@ export default function Editor() {
     setNudgeAnswers([])
   }
 
+  // EDITOR-010: Focus Mode
+  function toggleFocusMode() {
+    const newMode = !focusMode
+    setFocusMode(newMode)
+    if (newMode) {
+      setShowFocusBGM(true)
+    } else {
+      setShowFocusBGM(false)
+    }
+  }
+
   return (
     <div
-      className={`draft-container flex min-h-svh flex-col bg-background ${focusMode ? "focus-mode" : ""}`}
+      className={`draft-container flex min-h-svh flex-col bg-background ${focusMode ? "grayscale" : ""}`}
     >
       {/* Top bar */}
       <div className="sticky top-0 z-20 flex h-12 items-center justify-between border-b border-border bg-background/95 px-4 backdrop-blur-xl">
@@ -144,6 +217,23 @@ export default function Editor() {
         </Button>
       </div>
 
+      {/* Focus mode BGM bar — EDITOR-010 */}
+      {focusMode && showFocusBGM && (
+        <div className="flex items-center justify-between border-b border-border bg-muted/50 px-4 py-2">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground/60">
+            <Volume2Icon className="size-3.5" />
+            <span>집중 BGM 재생 중</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowFocusBGM(false)}
+            className="text-xs text-muted-foreground/40"
+          >
+            끄기
+          </button>
+        </div>
+      )}
+
       {/* Text area */}
       <div className="flex-1 px-5 pt-6">
         <TiptapEditor
@@ -157,7 +247,7 @@ export default function Editor() {
         />
       </div>
 
-      {/* Bottom toolbar */}
+      {/* Bottom toolbar — EDITOR-009: 볼드/이탤릭만 */}
       <div className="sticky bottom-0 z-20 flex h-11 items-center gap-1 border-t border-border bg-background/95 px-4 backdrop-blur-xl">
         <button
           type="button"
@@ -167,6 +257,7 @@ export default function Editor() {
               : "text-muted-foreground/40 hover:bg-muted hover:text-muted-foreground"
           }`}
           onClick={toggleBold}
+          aria-label="볼드"
         >
           <BoldIcon className="size-4" />
         </button>
@@ -178,22 +269,35 @@ export default function Editor() {
               : "text-muted-foreground/40 hover:bg-muted hover:text-muted-foreground"
           }`}
           onClick={toggleItalic}
+          aria-label="이탤릭"
         >
           <ItalicIcon className="size-4" />
         </button>
         <div className="mx-2 h-4 w-px bg-input" />
         <button
           type="button"
-          onClick={() => setFocusMode(!focusMode)}
+          onClick={toggleFocusMode}
           className={`rounded-md p-2 transition-colors ${
             focusMode
               ? "text-ring"
               : "text-muted-foreground/40 hover:bg-muted hover:text-muted-foreground"
           }`}
+          aria-label="Focus Mode"
         >
           <ZapIcon className="size-4" />
         </button>
+        {!isPro && (
+          <span className="ml-1 rounded bg-primary/10 px-1.5 py-0.5 text-[9px] text-ring">
+            Pro
+          </span>
+        )}
         <div className="flex-1" />
+        {/* NUDGE-007: Free 횟수 표시 */}
+        {!isPro && (
+          <span className="mr-2 text-[10px] text-muted-foreground/30">
+            Nudge {nudgeUsedToday}/3
+          </span>
+        )}
         {showCharCount && (
           <span
             className={`font-mono text-xs ${canSubmit ? "text-ring" : "text-muted-foreground/30"}`}
@@ -202,6 +306,13 @@ export default function Editor() {
           </span>
         )}
       </div>
+
+      {/* EDITOR-012: 전체 삭제 확인 토스트 */}
+      {showDeleteConfirm && (
+        <div className="animate-fade-in fixed bottom-16 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-border bg-card px-4 py-3 shadow-lg">
+          <p className="text-sm text-foreground">처음부터 시작하는 거 맞죠?</p>
+        </div>
+      )}
 
       {/* Exit confirmation sheet */}
       {showExitSheet && (
@@ -243,6 +354,58 @@ export default function Editor() {
         </div>
       )}
 
+      {/* EDITOR-014: 초안 10개 도달 경고 */}
+      {showDraftFullAlert && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center">
+          <div
+            className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+            onClick={() => setShowDraftFullAlert(false)}
+          />
+          <div className="animate-slide-up relative w-full max-w-120 rounded-t-3xl border-t border-border bg-card p-6 pb-10 md:mt-auto md:mb-auto md:rounded-3xl md:border">
+            <h3 className="text-center text-base font-semibold text-foreground">
+              초안이 가득 찼어요
+            </h3>
+            <p className="mt-2 text-center text-sm text-muted-foreground">
+              최대 10개까지 저장할 수 있어요
+            </p>
+            <div className="mt-6 flex flex-col gap-3">
+              <Button
+                size="xl"
+                className="w-full rounded-2xl bg-primary text-white"
+                onClick={() => {
+                  // Replace oldest draft
+                  setState({ currentDraft: content })
+                  setShowDraftFullAlert(false)
+                  navigate("/app/today")
+                }}
+              >
+                가장 오래된 초안 교체
+              </Button>
+              <Button
+                size="xl"
+                variant="outline"
+                className="w-full rounded-2xl"
+                onClick={() => {
+                  setState({ currentDraft: "" })
+                  setShowDraftFullAlert(false)
+                  navigate("/app/today")
+                }}
+              >
+                현재 내용 삭제
+              </Button>
+              <Button
+                size="xl"
+                variant="ghost"
+                className="w-full rounded-2xl"
+                onClick={() => setShowDraftFullAlert(false)}
+              >
+                돌아가기
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Nudge panel */}
       {showNudge && (
         <div className="fixed inset-0 z-50 flex items-end justify-center">
@@ -251,16 +414,13 @@ export default function Editor() {
             onClick={handleNudgeDismiss}
           />
           <div className="animate-slide-up relative w-full max-w-120 rounded-t-3xl border-t border-border bg-card md:mt-auto md:mb-auto md:rounded-3xl md:border">
-            {/* Drag handle */}
             <div className="flex justify-center pt-3">
               <div className="h-1 w-8 rounded-full bg-secondary" />
             </div>
 
             <div className="p-6">
-              {/* Header */}
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  {/* Progress dots */}
                   {NUDGE_QUESTIONS.map((_, i) => (
                     <span
                       key={i}

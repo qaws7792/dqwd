@@ -1,7 +1,8 @@
 import { useState } from "react"
 import { Link, useNavigate } from "react-router"
-import { MoreHorizontalIcon, FlameIcon } from "lucide-react"
+import { MoreHorizontalIcon, FlameIcon, TrendingUpIcon } from "lucide-react"
 import { Button } from "~/components/ui/button"
+import { Badge } from "~/components/ui/badge"
 import {
   MOCK_POSTS,
   MOCK_ECHOES,
@@ -66,6 +67,22 @@ function PostCard({ post, index }: { post: Post; index: number }) {
         </p>
         {post.content.length > 150 && (
           <span className="text-sm text-ring">더 읽기</span>
+        )}
+        {/* ECHO-006: Echo count indicator */}
+        {post.echoCount > 0 && (
+          <div className="mt-2 flex items-center gap-1.5">
+            <span className="text-xs text-ring/60">
+              Echo {post.echoCount}개
+            </span>
+            {post.echoCount >= 5 && (
+              <Badge
+                variant="outline"
+                className="border-amber-400/20 text-[9px] text-amber-400"
+              >
+                <FlameIcon className="mr-0.5 size-2.5" /> Hot
+              </Badge>
+            )}
+          </div>
         )}
       </Link>
 
@@ -133,12 +150,15 @@ export default function Discover() {
         </div>
       </div>
 
-      {/* Trending Chain */}
+      {/* Trending Chain – ECHO-006/007 */}
       <div className="border-b border-border px-5 py-5">
         <div className="rounded-2xl border border-amber-500/10 bg-gradient-to-br from-amber-500/5 to-transparent p-5">
           <div className="flex items-center gap-2 text-sm font-medium text-amber-400">
             <FlameIcon className="size-4" />
             지금 뜨는 체인
+            <Badge className="ml-1 bg-amber-500/20 text-[10px] text-amber-300">
+              <TrendingUpIcon className="mr-0.5 size-3" /> Trending
+            </Badge>
           </div>
           <p className="mt-3 text-xs text-muted-foreground/50">
             ✦ 오늘 아침 처음 든 생각은?
@@ -158,7 +178,7 @@ export default function Discover() {
             to={`/post/${MOCK_POSTS[3].id}`}
             className="mt-4 inline-flex items-center gap-1 text-xs font-medium text-amber-400"
           >
-            총 7개의 Echo · 보기 →
+            총 7개의 Echo · 체인 보기 →
           </Link>
         </div>
       </div>

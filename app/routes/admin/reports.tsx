@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { CheckIcon, XIcon, EyeIcon } from "lucide-react"
+import { CheckIcon, XIcon, EyeIcon, SendIcon } from "lucide-react"
 import { Button } from "~/components/ui/button"
 import { ADMIN_REPORTS, getRelativeTime } from "~/lib/mock-data"
 import type { AdminReport } from "~/lib/mock-data"
@@ -30,6 +30,8 @@ export default function AdminReports() {
     "all" | "pending" | "resolved" | "dismissed"
   >("all")
   const [selectedReport, setSelectedReport] = useState<AdminReport | null>(null)
+  const [deleteReason, setDeleteReason] = useState("")
+  const [showNotifSent, setShowNotifSent] = useState(false)
 
   const filteredReports =
     filter === "all" ? reports : reports.filter((r) => r.status === filter)
@@ -237,21 +239,57 @@ export default function AdminReports() {
             </div>
 
             {selectedReport.status === "pending" && (
-              <div className="mt-6 flex justify-end gap-2">
-                <Button
-                  variant="outline"
-                  className="rounded-xl"
-                  onClick={() => handleDismiss(selectedReport.id)}
-                >
-                  기각
-                </Button>
-                <Button
-                  variant="destructive"
-                  className="rounded-xl"
-                  onClick={() => handleResolve(selectedReport.id)}
-                >
-                  글 숨김 처리
-                </Button>
+              <div className="mt-6 space-y-4">
+                {/* ADMIN-005: 삭제 시 사유 알림 */}
+                <div>
+                  <label className="text-xs text-muted-foreground/40">
+                    삭제/숨김 사유 (작성자에게 알림 전송)
+                  </label>
+                  <textarea
+                    value={deleteReason}
+                    onChange={(e) => setDeleteReason(e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-border bg-muted px-4 py-3 text-sm text-foreground outline-none placeholder:text-muted-foreground/30 focus:border-ring/50"
+                    rows={2}
+                    placeholder="글이 커뮤니티 가이드라인을 위반하여 숨김 처리되었습니다."
+                  />
+                </div>
+
+                {showNotifSent && (
+                  <div className="flex items-center gap-2 rounded-lg bg-emerald-500/10 p-3 text-sm text-emerald-400">
+                    <SendIcon className="size-3.5" />
+                    작성자({selectedReport.targetAuthor})에게 사유 알림이
+                    전송되었습니다
+                  </div>
+                )}
+
+                <div className="flex justify-end gap-2">
+                  <Button
+                    variant="outline"
+                    className="rounded-xl"
+                    onClick={() => {
+                      handleDismiss(selectedReport.id)
+                      setDeleteReason("")
+                      setShowNotifSent(false)
+                    }}
+                  >
+                    기각
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    className="rounded-xl"
+                    onClick={() => {
+                      // Mock: send notification to author with reason
+                      setShowNotifSent(true)
+                      setTimeout(() => {
+                        handleResolve(selectedReport.id)
+                        setDeleteReason("")
+                        setShowNotifSent(false)
+                      }, 1500)
+                    }}
+                  >
+                    글 숨김 처리 + 알림
+                  </Button>
+                </div>
               </div>
             )}
           </div>

@@ -533,6 +533,103 @@ export const NUDGE_QUESTIONS = [
   "누군가에게 이 이야기를 전한다면 뭐라고 말할 것 같아?",
 ]
 
+// ── Banned words for nickname filtering ─────────────────────
+
+export const BANNED_WORDS = [
+  "시발",
+  "씨발",
+  "개새끼",
+  "병신",
+  "지랄",
+  "미친",
+  "존나",
+  "좆",
+  "fuck",
+  "shit",
+  "ass",
+  "bitch",
+  "damn",
+]
+
+export const PERSONAL_INFO_PATTERNS = [
+  /\d{2,3}-?\d{3,4}-?\d{4}/, // phone number
+  /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/, // email
+  /\d{6}-?\d{7}/, // resident ID
+]
+
+// ── Reflect Mock Data ───────────────────────────────────────
+
+export interface ReflectResult {
+  step: "summary" | "question" | "strength"
+  question: string
+  content: string
+  feedback: string
+  keywords: string[]
+}
+
+export const MOCK_REFLECT_FLOW: ReflectResult[] = [
+  {
+    step: "summary",
+    question: "당신의 글이 어떤 이야기를 하고 있는지 정리해볼게요.",
+    content:
+      "당신은 일상의 작은 순간—아침의 봄바람, 나뭇잎의 변화—이 삶의 방향을 일깨운다고 말하고 있어요. '기록'이 그 순간을 붙잡는 방법이라는 주장이 글의 핵심인 것 같아요.",
+    feedback:
+      "당신은 일상의 작은 순간—아침의 봄바람, 나뭇잎의 변화—이 삶의 방향을 일깨운다고 말하고 있어요. '기록'이 그 순간을 붙잡는 방법이라는 주장이 글의 핵심인 것 같아요.",
+    keywords: ["일상", "기록", "봄바람", "변화"],
+  },
+  {
+    step: "question",
+    question: "한 가지 더 생각해볼 질문이 있어요.",
+    content:
+      "이런 점이 궁금해요: 작은 변화들을 기록하는 건 관찰자의 습관일까요, 아니면 변화하고 싶은 의지의 표현일까요? 기록하지 않았던 작년과 기록하기 시작한 올해, 차이를 만드는 건 무엇일까요?",
+    feedback:
+      "이런 점이 궁금해요: 작은 변화들을 기록하는 건 관찰자의 습관일까요, 아니면 변화하고 싶은 의지의 표현일까요? 기록하지 않았던 작년과 기록하기 시작한 올해, 차이를 만드는 건 무엇일까요?",
+    keywords: ["관찰", "습관", "의지", "변화"],
+  },
+  {
+    step: "strength",
+    question: "마지막으로, 글의 강점을 짚어볼게요.",
+    content:
+      "구체적인 감각 묘사가 글에 힘을 줘요. '따뜻한 봄바람이 얼굴을 스쳤다'라는 한 문장이 독자를 그 순간으로 끌어들이고 있어요. 개인적인 기억에서 보편적 공감으로 확장하는 구성이 자연스럽습니다.",
+    feedback:
+      "구체적인 감각 묘사가 글에 힘을 줘요. '따뜻한 봄바람이 얼굴을 스쳤다'라는 한 문장이 독자를 그 순간으로 끌어들이고 있어요. 개인적인 기억에서 보편적 공감으로 확장하는 구성이 자연스럽습니다.",
+    keywords: ["감각", "묘사", "공감", "구성"],
+  },
+]
+
+// ── Monthly Recap Mock Data ─────────────────────────────────
+
+export interface MonthlyRecap {
+  month: string
+  totalPosts: number
+  totalEchoes: number
+  totalReactions: number
+  writingStreak: number
+  totalChars: number
+  avgCharsPerPost: number
+  mostActiveDay: string
+  topKeywords: string[]
+  keywords: string[]
+  topPost: string
+  highlight: string
+}
+
+export const MOCK_MONTHLY_RECAP: MonthlyRecap = {
+  month: "2026년 3월",
+  totalPosts: 22,
+  totalEchoes: 15,
+  totalReactions: 87,
+  writingStreak: 14,
+  totalChars: 8420,
+  avgCharsPerPost: 383,
+  mostActiveDay: "수요일",
+  topKeywords: ["아침", "기억", "봄", "고양이", "하늘", "시간", "감정"],
+  keywords: ["아침", "기억", "봄", "고양이", "하늘"],
+  topPost: "아침 창밖으로 들어온 빛이 고양이 등을 따라 미끄러졌다",
+  highlight:
+    "이번 달 당신은 22개의 글을 통해 8,420자의 생각을 기록했어요. 특히 '기억'에 대한 감각적 묘사가 돋보였고, 매주 꾸준한 글쓰기 루틴이 자리잡고 있어요.",
+}
+
 // ── Helper functions ────────────────────────────────────────
 
 export function getRelativeTime(dateStr: string): string {
@@ -553,4 +650,19 @@ export function getRelativeTime(dateStr: string): string {
 export function truncateText(text: string, maxLength: number): string {
   if (text.length <= maxLength) return text
   return text.slice(0, maxLength) + "..."
+}
+
+export function containsBannedWord(text: string): boolean {
+  const lower = text.toLowerCase()
+  return BANNED_WORDS.some((word) => lower.includes(word))
+}
+
+export function containsPersonalInfo(text: string): boolean {
+  return PERSONAL_INFO_PATTERNS.some((pattern) => pattern.test(text))
+}
+
+export function checkNicknameDuplicate(nickname: string): boolean {
+  // Mock: "파란 아보카도" is taken
+  const taken = ["파란 아보카도", "조용한 번개", "밤하늘 고래", "깊은 호수"]
+  return taken.includes(nickname)
 }

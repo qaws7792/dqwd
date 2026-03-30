@@ -2,17 +2,56 @@ import { useState } from "react"
 import { Link, useNavigate } from "react-router"
 import { Button } from "~/components/ui/button"
 import { Input } from "~/components/ui/input"
-import { ChevronLeftIcon } from "lucide-react"
+import { ChevronLeftIcon, MailIcon } from "lucide-react"
+import { setState } from "~/lib/store"
 
 export default function Signup() {
   const navigate = useNavigate()
   const [email, setEmail] = useState("")
+  const [mode, setMode] = useState<"default" | "magic-link">("default")
+  const [magicLinkSent, setMagicLinkSent] = useState(false)
 
   const isValidEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
 
   function handleEmailSubmit() {
     if (!isValidEmail) return
     navigate(`/auth/verify?email=${encodeURIComponent(email)}`)
+  }
+
+  function handleSocialLogin(provider: "apple" | "google") {
+    // Mock: social login — AUTH-001, AUTH-016 (no profile photo)
+    setState({
+      isLoggedIn: true,
+      user: {
+        nickname: "",
+        avatarColor: "#7C6FFF",
+        email: provider === "apple" ? "user@icloud.com" : "user@gmail.com",
+        joinDate: "2026-03-31",
+        isPro: false,
+      },
+    })
+    // AUTH-007: 가입 완료 시 닉네임 설정 화면으로 자동 전환
+    navigate("/onboarding/2")
+  }
+
+  function handleMagicLinkSend() {
+    if (!isValidEmail) return
+    setMagicLinkSent(true)
+  }
+
+  function handleMagicLinkVerify() {
+    // Mock: AUTH-006 simulate magic link click
+    setState({
+      isLoggedIn: true,
+      user: {
+        nickname: "",
+        avatarColor: "#7C6FFF",
+        email,
+        joinDate: "2026-03-31",
+        isPro: false,
+      },
+    })
+    navigate("/onboarding/2")
   }
 
   return (
@@ -36,12 +75,12 @@ export default function Signup() {
         </h1>
       </div>
 
-      {/* Social login */}
+      {/* Social login — AUTH-001 */}
       <div className="mt-8 flex flex-col gap-3">
         <Button
           size="xl"
           className="w-full rounded-2xl border-0 bg-white text-black hover:bg-white/90"
-          onClick={() => navigate("/onboarding/2")}
+          onClick={() => handleSocialLogin("apple")}
         >
           <svg className="size-5" viewBox="0 0 24 24" fill="currentColor">
             <path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z" />
@@ -52,7 +91,7 @@ export default function Signup() {
           size="xl"
           variant="outline"
           className="w-full rounded-2xl"
-          onClick={() => navigate("/onboarding/2")}
+          onClick={() => handleSocialLogin("google")}
         >
           <svg className="size-5" viewBox="0 0 24 24">
             <path
@@ -83,6 +122,35 @@ export default function Signup() {
         <div className="h-px flex-1 bg-border" />
       </div>
 
+      {/* Mode toggle — AUTH-006: magic link support */}
+      <div className="mb-4 flex gap-2">
+        <button
+          type="button"
+          onClick={() => {
+            setMode("default")
+            setMagicLinkSent(false)
+          }}
+          className={`rounded-lg px-3 py-1.5 text-xs transition-colors ${
+            mode === "default"
+              ? "bg-primary text-white"
+              : "bg-muted text-muted-foreground/50"
+          }`}
+        >
+          인증 코드
+        </button>
+        <button
+          type="button"
+          onClick={() => setMode("magic-link")}
+          className={`rounded-lg px-3 py-1.5 text-xs transition-colors ${
+            mode === "magic-link"
+              ? "bg-primary text-white"
+              : "bg-muted text-muted-foreground/50"
+          }`}
+        >
+          매직 링크
+        </button>
+      </div>
+
       {/* Email input */}
       <div className="flex flex-col gap-4">
         <Input
@@ -91,17 +159,65 @@ export default function Signup() {
           onChange={(e) => setEmail(e.target.value)}
           placeholder="이메일 주소"
           className="rounded-xl"
-          onKeyDown={(e) => e.key === "Enter" && handleEmailSubmit()}
+          onKeyDown={(e) =>
+            e.key === "Enter" &&
+            (mode === "default" ? handleEmailSubmit() : handleMagicLinkSend())
+          }
         />
-        <Button
-          size="xl"
-          className="w-full rounded-2xl"
-          disabled={!isValidEmail}
-          onClick={handleEmailSubmit}
-        >
-          인증 코드 받기
-        </Button>
+
+        {mode === "default" ? (
+          <Button
+            size="xl"
+            className="w-full rounded-2xl"
+            disabled={!isValidEmail}
+            onClick={handleEmailSubmit}
+          >
+            인증 코드 받기
+          </Button>
+        ) : magicLinkSent ? (
+          <div className="space-y-3">
+            <div className="flex items-center gap-3 rounded-xl border border-primary/20 bg-primary/5 p-4">
+              <MailIcon className="size-5 text-ring" />
+              <div className="flex-1">
+                <p className="text-sm font-medium text-foreground">
+                  매직 링크를 보냈어요
+                </p>
+                <p className="text-xs text-muted-foreground/50">
+                  {email} 메일함을 확인하세요
+                </p>
+              </div>
+            </div>
+            <Button
+              size="xl"
+              variant="outline"
+              className="w-full rounded-2xl"
+              onClick={handleMagicLinkVerify}
+            >
+              (테스트) 매직 링크 클릭 시뮬레이션
+            </Button>
+            <button
+              type="button"
+              onClick={() => setMagicLinkSent(false)}
+              className="w-full text-center text-sm text-muted-foreground/50"
+            >
+              다시 보내기
+            </button>
+          </div>
+        ) : (
+          <Button
+            size="xl"
+            className="w-full rounded-2xl"
+            disabled={!isValidEmail}
+            onClick={handleMagicLinkSend}
+          >
+            매직 링크 보내기
+          </Button>
+        )}
       </div>
+
+      <p className="mt-4 text-center text-[11px] text-muted-foreground/30">
+        소셜 로그인 시 프로필 사진은 가져오지 않아요
+      </p>
 
       {/* Legal */}
       <p className="mt-auto pt-8 text-center text-xs leading-relaxed text-muted-foreground/60">

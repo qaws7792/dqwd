@@ -32,6 +32,44 @@ export default function AdminSparks() {
   // Check for days without scheduled sparks (simplified)
   const hasGap = sparks.filter((s) => s.status === "scheduled").length < 3
 
+  // SPARK-010: 7일 이내 빈 날짜 경고
+  const scheduledDates = sparks
+    .filter((s) => s.status === "scheduled" || s.status === "published")
+    .map((s) => s.date)
+    .sort()
+  const gapDays: string[] = []
+  if (scheduledDates.length >= 2) {
+    for (let i = 0; i < scheduledDates.length - 1; i++) {
+      const d1 = new Date(scheduledDates[i])
+      const d2 = new Date(scheduledDates[i + 1])
+      const diff = (d2.getTime() - d1.getTime()) / (1000 * 60 * 60 * 24)
+      if (diff > 1) {
+        for (let d = 1; d < diff; d++) {
+          const missing = new Date(d1)
+          missing.setDate(missing.getDate() + d)
+          gapDays.push(missing.toISOString().split("T")[0])
+        }
+      }
+    }
+  }
+
+  // SPARK-011: 같은 유형 3일 연속 사용 경고
+  const sortedSparks = [...sparks]
+    .filter((s) => s.status === "scheduled" || s.status === "published")
+    .sort((a, b) => a.date.localeCompare(b.date))
+  const consecutiveWarnings: string[] = []
+  for (let i = 0; i < sortedSparks.length - 2; i++) {
+    if (
+      sortedSparks[i].type === sortedSparks[i + 1].type &&
+      sortedSparks[i + 1].type === sortedSparks[i + 2].type
+    ) {
+      const type = sortedSparks[i].type
+      if (!consecutiveWarnings.includes(type)) {
+        consecutiveWarnings.push(type)
+      }
+    }
+  }
+
   function handleDelete(id: string) {
     setSparks(sparks.filter((s) => s.id !== id))
   }
@@ -63,9 +101,9 @@ export default function AdminSparks() {
         </Button>
       </div>
 
-      {/* Warning banner */}
+      {/* Warning banner - 예약 부족 */}
       {hasGap && (
-        <div className="mb-6 flex items-center gap-3 rounded-xl border border-amber-500/20 bg-amber-500/5 p-4">
+        <div className="mb-4 flex items-center gap-3 rounded-xl border border-amber-500/20 bg-amber-500/5 p-4">
           <AlertTriangleIcon className="size-5 text-amber-400" />
           <div>
             <p className="text-sm font-medium text-amber-300">
@@ -73,6 +111,38 @@ export default function AdminSparks() {
             </p>
             <p className="text-xs text-amber-400/60">
               최소 3일 이상의 Spark를 미리 예약해두세요
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* SPARK-010: 7일 이내 빈 날짜 경고 */}
+      {gapDays.length > 0 && (
+        <div className="mb-4 flex items-center gap-3 rounded-xl border border-red-500/20 bg-red-500/5 p-4">
+          <AlertTriangleIcon className="size-5 text-red-400" />
+          <div>
+            <p className="text-sm font-medium text-red-300">
+              Spark가 없는 날짜가 있습니다
+            </p>
+            <p className="text-xs text-red-400/60">
+              비어있는 날짜: {gapDays.slice(0, 5).join(", ")}
+              {gapDays.length > 5 && ` 외 ${gapDays.length - 5}일`}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* SPARK-011: 같은 유형 3일 연속 경고 */}
+      {consecutiveWarnings.length > 0 && (
+        <div className="mb-4 flex items-center gap-3 rounded-xl border border-orange-500/20 bg-orange-500/5 p-4">
+          <AlertTriangleIcon className="size-5 text-orange-400" />
+          <div>
+            <p className="text-sm font-medium text-orange-300">
+              같은 유형 3일 연속 사용
+            </p>
+            <p className="text-xs text-orange-400/60">
+              {consecutiveWarnings.map((t) => `"${t}"`).join(", ")} 유형이 3일
+              이상 연속 배치되어 있어요. 다양성을 위해 변경을 권장합니다.
             </p>
           </div>
         </div>
