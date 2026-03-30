@@ -53,7 +53,7 @@ export default function AdminSparks() {
           </p>
         </div>
         <Button
-          className="rounded-xl bg-primary text-white hover:bg-primary/90"
+          className="rounded-xl"
           onClick={() => {
             setEditingSpark(null)
             setShowEditor(true)

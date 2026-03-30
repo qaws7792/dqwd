@@ -95,7 +95,7 @@ export default function Signup() {
         />
         <Button
           size="xl"
-          className="w-full rounded-2xl bg-primary text-white hover:bg-primary/90 disabled:opacity-40"
+          className="w-full rounded-2xl"
           disabled={!isValidEmail}
           onClick={handleEmailSubmit}
         >

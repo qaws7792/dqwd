@@ -165,7 +165,7 @@ export default function Submit() {
       <div className="mt-8 flex flex-col gap-3">
         <Button
           size="xl"
-          className="w-full rounded-2xl bg-primary text-white shadow-lg shadow-primary/20 hover:bg-primary/90"
+          className="w-full rounded-2xl shadow-lg shadow-primary/20"
           onClick={handleSubmit}
         >
           올리기
@@ -181,4 +181,3 @@ export default function Submit() {
     </div>
   )
 }
-

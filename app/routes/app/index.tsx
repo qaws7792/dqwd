@@ -141,7 +141,7 @@ export default function Today() {
           <div className="flex flex-col gap-3 pb-4">
             <Button
               size="xl"
-              className="w-full rounded-2xl bg-primary text-primary-foreground shadow-lg shadow-primary/20 hover:bg-primary/90"
+              className="w-full rounded-2xl shadow-lg shadow-primary/20"
               onClick={handleWrite}
             >
               지금 쓰기

@@ -42,9 +42,7 @@ export default function EditorEcho() {
         <Button
           size="sm"
           className={`rounded-xl text-xs ${
-            canSubmit
-              ? "bg-primary text-white hover:bg-primary/90"
-              : "bg-muted text-muted-foreground/30"
+            canSubmit ? "" : "bg-muted text-muted-foreground/30"
           }`}
           disabled={!canSubmit}
           onClick={handleSubmit}

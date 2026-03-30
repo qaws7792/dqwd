@@ -246,7 +246,8 @@ export default function AdminReports() {
                   기각
                 </Button>
                 <Button
-                  className="rounded-xl bg-red-500 text-white hover:bg-red-600"
+                  variant="destructive"
+                  className="rounded-xl"
                   onClick={() => handleResolve(selectedReport.id)}
                 >
                   글 숨김 처리

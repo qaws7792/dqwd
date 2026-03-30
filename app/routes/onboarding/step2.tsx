@@ -134,7 +134,7 @@ export default function OnboardingStep2() {
       {/* Bottom CTA */}
       <Button
         size="xl"
-        className="w-full rounded-2xl bg-primary text-white hover:bg-primary/90 disabled:opacity-40"
+        className="w-full rounded-2xl"
         disabled={!isValid}
         onClick={handleSubmit}
       >

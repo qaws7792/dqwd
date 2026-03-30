@@ -56,7 +56,7 @@ export default function OnboardingStep1() {
       <div className="flex flex-col gap-3">
         <Button
           size="xl"
-          className="w-full rounded-2xl bg-primary text-white hover:bg-primary/90"
+          className="w-full rounded-2xl"
           render={<Link to="/onboarding/2" />}
         >
           다음
@@ -71,4 +71,3 @@ export default function OnboardingStep1() {
     </div>
   )
 }
-

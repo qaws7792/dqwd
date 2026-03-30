@@ -7,8 +7,14 @@ import { setState } from "~/lib/store"
 const EXAMPLE_SPARKS = SPARKS.slice(0, 3)
 
 const SPARK_COLORS: Record<string, { bg: string; text: string }> = {
-  sensory: { bg: "bg-draft-spark-sensory", text: "text-draft-spark-sensory-text" },
-  opinion: { bg: "bg-draft-spark-opinion", text: "text-draft-spark-opinion-text" },
+  sensory: {
+    bg: "bg-draft-spark-sensory",
+    text: "text-draft-spark-sensory-text",
+  },
+  opinion: {
+    bg: "bg-draft-spark-opinion",
+    text: "text-draft-spark-opinion-text",
+  },
   recall: { bg: "bg-draft-spark-recall", text: "text-draft-spark-recall-text" },
 }
 
@@ -96,14 +102,9 @@ export default function OnboardingStep3() {
       </div>
 
       {/* Bottom CTA */}
-      <Button
-        size="xl"
-        className="w-full rounded-2xl bg-primary text-white hover:bg-primary/90"
-        onClick={handleStart}
-      >
+      <Button size="xl" className="w-full rounded-2xl" onClick={handleStart}>
         오늘 Spark 쓰러 가기
       </Button>
     </div>
   )
 }
-
