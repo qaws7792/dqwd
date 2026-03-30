@@ -2,8 +2,10 @@ import { useState, useEffect, useRef, useCallback } from "react"
 import { useNavigate } from "react-router"
 import { XIcon, BoldIcon, ItalicIcon, ZapIcon } from "lucide-react"
 import { Button } from "~/components/ui/button"
+import { TiptapEditor, useTiptapControls } from "~/components/tiptap-editor"
 import { SPARKS, NUDGE_QUESTIONS } from "~/lib/mock-data"
 import { useAppState, setState } from "~/lib/store"
+import type { useEditor } from "@tiptap/react"
 
 export default function Editor() {
   const navigate = useNavigate()
@@ -18,8 +20,10 @@ export default function Editor() {
   const [nudgeAnswers, setNudgeAnswers] = useState<string[]>([])
   const [nudgeDismissedAt, setNudgeDismissedAt] = useState<number | null>(null)
   const [focusMode, setFocusMode] = useState(false)
-  const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const editorRef = useRef<ReturnType<typeof useEditor> | null>(null)
   const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const { toggleBold, toggleItalic, isBoldActive, isItalicActive, focus } =
+    useTiptapControls(editorRef)
 
   const charCount = content.length
   const canSubmit = charCount >= 50
@@ -96,7 +100,7 @@ export default function Editor() {
         setShowNudge(false)
         setNudgeStep(0)
         setNudgeAnswers([])
-        textareaRef.current?.focus()
+        focus()
       }, 3000)
     } else {
       setNudgeStep((s) => s + 1)
@@ -142,14 +146,14 @@ export default function Editor() {
 
       {/* Text area */}
       <div className="flex-1 px-5 pt-6">
-        <textarea
-          ref={textareaRef}
-          value={content}
-          onChange={(e) => handleContentChange(e.target.value)}
+        <TiptapEditor
+          content={content}
+          onUpdate={handleContentChange}
           placeholder="여기서부터 시작해봐..."
-          className="w-full flex-1 resize-none bg-transparent text-lg leading-[1.8] text-foreground outline-none placeholder:text-muted-foreground/20"
+          className="w-full flex-1 resize-none bg-transparent text-lg leading-[1.8] text-foreground placeholder:text-muted-foreground/20"
           style={{ minHeight: "calc(100svh - 160px)" }}
           autoFocus
+          editorRef={editorRef}
         />
       </div>
 
@@ -157,13 +161,23 @@ export default function Editor() {
       <div className="sticky bottom-0 z-20 flex h-11 items-center gap-1 border-t border-border bg-background/95 px-4 backdrop-blur-xl">
         <button
           type="button"
-          className="rounded-md p-2 text-muted-foreground/40 hover:bg-muted hover:text-muted-foreground"
+          className={`rounded-md p-2 transition-colors ${
+            isBoldActive()
+              ? "bg-muted text-ring"
+              : "text-muted-foreground/40 hover:bg-muted hover:text-muted-foreground"
+          }`}
+          onClick={toggleBold}
         >
           <BoldIcon className="size-4" />
         </button>
         <button
           type="button"
-          className="rounded-md p-2 text-muted-foreground/40 hover:bg-muted hover:text-muted-foreground"
+          className={`rounded-md p-2 transition-colors ${
+            isItalicActive()
+              ? "bg-muted text-ring"
+              : "text-muted-foreground/40 hover:bg-muted hover:text-muted-foreground"
+          }`}
+          onClick={toggleItalic}
         >
           <ItalicIcon className="size-4" />
         </button>

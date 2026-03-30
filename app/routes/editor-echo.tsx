@@ -1,9 +1,11 @@
-import { useState } from "react"
+import { useState, useRef } from "react"
 import { useNavigate, useParams } from "react-router"
 import { XIcon, BoldIcon, ItalicIcon } from "lucide-react"
 import { Button } from "~/components/ui/button"
+import { TiptapEditor, useTiptapControls } from "~/components/tiptap-editor"
 import { MOCK_POSTS, truncateText } from "~/lib/mock-data"
 import { setState } from "~/lib/store"
+import type { useEditor } from "@tiptap/react"
 
 export default function EditorEcho() {
   const navigate = useNavigate()
@@ -11,6 +13,9 @@ export default function EditorEcho() {
   const parentPost = MOCK_POSTS.find((p) => p.id === id) ?? MOCK_POSTS[0]
 
   const [content, setContent] = useState("")
+  const editorRef = useRef<ReturnType<typeof useEditor> | null>(null)
+  const { toggleBold, toggleItalic, isBoldActive, isItalicActive } =
+    useTiptapControls(editorRef)
   const charCount = content.length
   const canSubmit = charCount >= 50
 
@@ -79,13 +84,14 @@ export default function EditorEcho() {
 
       {/* Text area */}
       <div className="flex-1 px-5">
-        <textarea
-          value={content}
-          onChange={(e) => setContent(e.target.value)}
+        <TiptapEditor
+          content={content}
+          onUpdate={setContent}
           placeholder="이 글을 읽고 든 생각은..."
-          className="w-full flex-1 resize-none bg-transparent text-lg leading-[1.8] text-foreground outline-none placeholder:text-muted-foreground/20"
+          className="w-full flex-1 resize-none bg-transparent text-lg leading-[1.8] text-foreground placeholder:text-muted-foreground/20"
           style={{ minHeight: "calc(100svh - 240px)" }}
           autoFocus
+          editorRef={editorRef}
         />
       </div>
 
@@ -93,13 +99,23 @@ export default function EditorEcho() {
       <div className="sticky bottom-0 z-20 flex h-11 items-center gap-1 border-t border-border bg-background/95 px-4 backdrop-blur-xl">
         <button
           type="button"
-          className="rounded-md p-2 text-muted-foreground/40 hover:bg-muted"
+          className={`rounded-md p-2 transition-colors ${
+            isBoldActive()
+              ? "bg-muted text-ring"
+              : "text-muted-foreground/40 hover:bg-muted"
+          }`}
+          onClick={toggleBold}
         >
           <BoldIcon className="size-4" />
         </button>
         <button
           type="button"
-          className="rounded-md p-2 text-muted-foreground/40 hover:bg-muted"
+          className={`rounded-md p-2 transition-colors ${
+            isItalicActive()
+              ? "bg-muted text-ring"
+              : "text-muted-foreground/40 hover:bg-muted"
+          }`}
+          onClick={toggleItalic}
         >
           <ItalicIcon className="size-4" />
         </button>
@@ -111,4 +127,3 @@ export default function EditorEcho() {
     </div>
   )
 }
-

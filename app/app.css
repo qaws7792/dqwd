@@ -419,3 +419,38 @@
   filter: grayscale(1);
   transition: filter 0.5s ease;
 }
+
+/* Tiptap editor styles */
+.tiptap-editor {
+  white-space: pre-wrap;
+  word-wrap: break-word;
+}
+
+.tiptap-editor p {
+  margin: 0;
+}
+
+.tiptap-editor p + p {
+  margin-top: 0.5em;
+}
+
+.tiptap-editor p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  color: var(--muted-foreground);
+  opacity: 0.2;
+  pointer-events: none;
+  height: 0;
+}
+
+.tiptap.ProseMirror {
+  outline: none;
+}
+
+.tiptap-editor strong {
+  font-weight: 700;
+}
+
+.tiptap-editor em {
+  font-style: italic;
+}
